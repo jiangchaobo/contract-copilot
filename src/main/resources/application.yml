@@ -1,0 +1,63 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: contract-copilot
+
+  # ---------------- 大模型配置（OpenAI 兼容接口，DeepSeek/通义/智谱均可）----------------
+  ai:
+    openai:
+      # DeepSeek OpenAI 兼容端点；换成通义/智谱只改 base-url 和 model 即可
+      base-url: https://api.deepseek.com
+      api-key: ${DEEPSEEK_API_KEY:sk-请替换为你自己的key}
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.3
+      embedding:
+        options:
+          model: text-embedding-v3    # 用你模型厂商支持的 embedding 模型
+
+    # ---------------- Redis 向量库 ----------------
+    vectorstore:
+      redis:
+        initialize-schema: true       # 首次启动自动建索引（2.0 需显式开启）
+        index-name: contract-index
+        prefix: "contract:"
+        distance-metric: COSINE
+
+    # ---------------- MCP Server ----------------
+    mcp:
+      server:
+        name: erp-contract-server
+        version: 1.0.0
+        type: SYNC                # SYNC 或 ASYNC
+        protocol: STREAMABLE_HTTP # 也可用 SSE
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  # ---------------- 可观测性 ----------------
+  threads:
+    virtual:
+      enabled: true               # Java 21 虚拟线程（Java 17 下此项忽略）
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+
+# ---------------- 业务配置 ----------------
+copilot:
+  rag:
+    top-k: 5
+    similarity-threshold: 0.6
+    chunk-size: 800
+    chunk-overlap: 100
